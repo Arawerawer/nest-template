@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+@AGENTS.md
+
+## 專案定位
+
+NestJS 後端模板：開新專案時 clone 下來，靠 AI 快速開發，之後部署到 Cloud Run。
+
+- CRUD 與商業邏輯全在這裡，直連 Supabase Postgres；不用 Supabase 的 Data API、Storage、Realtime。
+- 只認 `Authorization: Bearer <Supabase JWT>`，不處理 cookie，不做登入／註冊。
+- 路由不加 `/api` 前綴；不開 CORS（瀏覽器不會直接打這個服務）。
+
+## 和 AGENTS.md、`.claude/skills` 衝突時，以這份為準
+
+AGENTS.md 和官方 skills 是通用寫法，這個專案不一樣的地方：
+
+- 分層用下面的輕量 DDD，不用 controller + service。
+- 驗證 JWT 用 `jose` + 自己的 `AuthGuard`，**不用** `@nestjs/authentication`（登入由 Supabase 負責）。
+- 資料庫用 `drizzle-orm` 0.45 穩定版 + `postgres`，**不用** `@nestjs/drizzle` 和 Drizzle v1 RC。
+- 沒有裝 Observe、Swagger、Mau；沒問過使用者不要加。
+- AGENTS.md 提到的 `AppController`、`AppService` 已刪除。
+
+## 分層規則（`src/modules/<領域>/`）
+
+依賴方向：`presentation → application → domain ← infrastructure`
+
+| 層 | 放什麼 | 限制 |
+|---|---|---|
+| `domain/` | entity、value object、repository 介面（abstract class）、錯誤 | 純 TS，不 import Nest、Drizzle 或任何外層 |
+| `application/` | 一個 use case 一個檔 | 只協調，規則寫在 entity |
+| `infrastructure/` | table 定義、mapper、repository 實作 | 資料庫相關都在這 |
+| `presentation/` | controller、zod schema | 只處理 HTTP |
+
+- **寫入**走 entity + repository；**讀取**（`*.query.ts`）直接查 DB 回 DTO，可以 import `infrastructure/*.table.ts`。
+- repository 介面用 abstract class 當 token（`{ provide: NoteRepository, useClass: DrizzleNoteRepository }`），不寫 `@Inject()`。
+- domain 錯誤繼承 `shared/domain/domain-error.ts` 並設 `kind`，`DomainErrorFilter` 會轉成 404／403／400。
+- 新增領域照 `modules/notes/` 的結構做；跨領域且和商業規則無關的才放 `shared/`。
+- 先不做：`@nestjs/cqrs`、domain events、saga。交易等做寫入時再加 `@nestjs-cls/transactional`。
+- 目前只有 `GET /notes`，所以 `notes/` 還沒有 `domain/`；做寫入時才加。
+
+## 權限（重要）
+
+Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `user_id` 條件，寫入要在 entity 檢查擁有者，並補測試（參考 `list-notes.query.spec.ts`）。
+
+## Auth
+
+- `AuthGuard` 是全域 guard：所有端點預設要登入，不用登入的加 `@Public()`；使用者 id 用 `@CurrentUser()` 取得。
+- 檢查 `iss`（`<SUPABASE_URL>/auth/v1`）、`aud`（`authenticated`）、`exp`、`sub`。
+- 抓不到 JWKS 回 500，不回 401。
+
+## 資料庫
+
+- 執行時走 Transaction pooler（6543，`DATABASE_URL`，`prepare: false`）；migration 走 Session pooler（5432，`MIGRATION_DATABASE_URL`）。
+- 注入資料庫：import `DatabaseModule`，constructor 寫 `db: PostgresJsDatabase`（不可以用 `import type`）。
+- 改 schema：改 `*.table.ts` → `npm run db:generate` → 看過 SQL → `npm run db:migrate`。**`db:migrate` 會改到真的資料庫，跑之前要先問使用者**；不用 `drizzle-kit push`，不在 Supabase 後台手動改表。
+- `*.table.ts` 不要 import 有副作用的檔案（drizzle-kit 會直接載入它）。
+- 每張表都加 `.enableRLS()`，使用者欄位用外鍵指到 `authUsers.id`（`onDelete: 'cascade'`）；產生的 SQL 不能出現 `CREATE TABLE "auth"."users"`。
+
+## 驗證
+
+- request 用 zod：`@Body({ schema })`、`@Param('id', { schema })`，全域 `StandardSchemaValidationPipe` 已註冊在 `app.module.ts`。
+- 環境變數在 `shared/config/env.schema.ts`；新增時 `.env.example` 一起改。
+
+## 版本
+
+- Node 26.13.1、npm 11.20.0，鎖在 `.node-version`、`.npmrc`、`package.json` 的 `packageManager` 和 `engines`，升級時一起改。
+- `engines.node` 寫 `26.x`：給 Cloud Run buildpack 選版本，寫死精確版本可能找不到。
+- `postgres` 停在 3.x：沒有驗證過 4.x 和 `drizzle-orm` 0.45 的搭配。
+- ESM：相對 import 結尾要加 `.js`。
+
+## 指令
+
+- `npm run typecheck`、`npm run lint`、`npm test`、`npm run test:e2e`：改完都要跑。e2e 不會連到真的 Supabase。
+- `npm run start:dev`、`npm run build`：由使用者自己跑，不要代跑。
+
+## 文件維護
+
+新增、刪除或搬移資料夾與重要檔案時，同步更新 `README.md` 的「檔案結構」。
