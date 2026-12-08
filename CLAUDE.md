@@ -71,7 +71,23 @@ Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `us
 ## 指令
 
 - `npm run typecheck`、`npm run lint`、`npm test`、`npm run test:e2e`：改完都要跑。e2e 不會連到真的 Supabase。
+- `npm run format`：Prettier（單引號、每行 100 字），寫完 code 跑一次。
 - `npm run start:dev`、`npm run build`：由使用者自己跑，不要代跑。
+
+## 部署（Cloud Run，已決定、尚未做）
+
+- 區域 `asia-east1`（台灣）；在 GCP 網頁後台接 GitHub 自動部署（Cloud Build trigger），不用先裝 `gcloud`。
+- 先試 buildpacks，不寫 Dockerfile；buildpack 照 `engines.node` 選 Node 版本。動手前查官方文件確認（Cloud Run 2026-11-23 起 Node 26 GA）。
+- 要設的環境變數：`SUPABASE_URL`、`DATABASE_URL`（6543）；`MIGRATION_DATABASE_URL` 不用設，`PORT` 由 Cloud Run 給。
+- Cloud Run 只有 IPv4，Supabase 免費方案直連只有 IPv6，資料庫一定走 pooler。
+- migration 不在部署時自動跑，改 schema 時由本機 `npm run db:migrate`（先問使用者）。
+- 部署後驗證：`GET /health` 200、`GET /notes` 不帶 token 401。
+
+## 進度
+
+- ✅ 最小版（2026-12-08）：JWKS Guard、`GET /health`、`GET /notes`；`notes` 表已在 Supabase 建好（migration `0000_create_notes`）。
+- ⏭️ 部署到 Cloud Run。
+- 之後：筆記 CRUD（加 `domain/`、repository、交易）。
 
 ## 文件維護
 
