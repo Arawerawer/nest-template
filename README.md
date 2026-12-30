@@ -39,6 +39,7 @@ nest-template/
 ├── drizzle.config.ts              # drizzle-kit 設定（走 5432）
 ├── .env.example                   # 環境變數範本
 ├── .node-version / .npmrc         # 鎖 Node、npm 版本
+├── Procfile                       # Cloud Run 啟動指令（node dist/main.js）
 ├── .claude/skills/                # Nest 官方 AI skills
 ├── AGENTS.md                      # Nest 產生的 AI 說明
 └── CLAUDE.md                      # 專案規則（和 AGENTS.md 衝突時以它為準）

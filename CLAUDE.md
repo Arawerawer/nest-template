@@ -77,7 +77,8 @@ Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `us
 ## 部署（Cloud Run，已決定、尚未做）
 
 - 區域 `asia-east1`（台灣）；在 GCP 網頁後台接 GitHub 自動部署（Cloud Build trigger），不用先裝 `gcloud`。
-- 先試 buildpacks，不寫 Dockerfile；buildpack 照 `engines.node` 選 Node 版本。動手前查官方文件確認（Cloud Run 2026-11-23 起 Node 26 GA）。
+- 先試 buildpacks，不寫 Dockerfile；buildpack 照 `engines.node` 選 Node 版本、`engines.npm` 選 npm 版本（不讀 `.node-version`、`packageManager`）。Cloud Run 2026-11-23 起 Node 26 GA。
+  - buildpack 預設跑 `npm start`（`nest start` 需要 devDependencies）且只裝正式依賴，所以用 `Procfile`（`web: node dist/main.js`）指定啟動指令，用 `gcp-build` script 讓它先裝 devDependencies 再 `nest build`。兩個都不要刪。
 - 要設的環境變數：`SUPABASE_URL`、`DATABASE_URL`（6543）；`MIGRATION_DATABASE_URL` 不用設，`PORT` 由 Cloud Run 給。
 - Cloud Run 只有 IPv4，Supabase 免費方案直連只有 IPv6，資料庫一定走 pooler。
 - migration 不在部署時自動跑，改 schema 時由本機 `npm run db:migrate`（先問使用者）。
