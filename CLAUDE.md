@@ -76,6 +76,8 @@ Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `us
 
 ## 部署（Cloud Run，已上線）
 
+- 從零開通的步驟（給使用者照著點）在 `DEPLOY.md`；部署設定有變動時一起更新。
+
 - 網址 `https://nest-template-921427723551.asia-east1.run.app`；GCP 專案 ID `nest-template-518108`，服務名 `nest-template`。
 - 區域 `asia-east1`（台灣）；在 GCP 網頁後台接 GitHub 自動部署（Cloud Build trigger，分支 `^main$`），不用先裝 `gcloud`。**推上 `main` 就會自動部署。**
 - 執行身分是服務帳戶 `nest-runtime`（只有 `database-url` 密鑰的「密鑰存取者」）；`DATABASE_URL` 從 Secret Manager 密鑰 `database-url` 版本 1 讀，改密碼時新增版本並把 Cloud Run 指到新版本。`SUPABASE_URL` 是一般環境變數。

@@ -40,6 +40,7 @@ nest-template/
 ├── .env.example                   # 環境變數範本
 ├── .node-version / .npmrc         # 鎖 Node、npm 版本
 ├── Procfile                       # Cloud Run 啟動指令（node dist/main.js）
+├── DEPLOY.md                      # Cloud Run 從零開通步驟
 ├── .claude/skills/                # Nest 官方 AI skills
 ├── AGENTS.md                      # Nest 產生的 AI 說明
 └── CLAUDE.md                      # 專案規則（和 AGENTS.md 衝突時以它為準）
@@ -58,6 +59,8 @@ nest-template/
    - `sb_secret_` 開頭的 secret key 用不到，不要放進來。
 4. `npm run db:migrate` 建表（會改到 `.env` 指向的資料庫）。
 5. `npm run start:dev`，打開 `http://localhost:3001/health`。
+
+部署到 Cloud Run：照 [DEPLOY.md](DEPLOY.md) 從零開通。
 
 ---
 
