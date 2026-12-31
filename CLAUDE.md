@@ -95,6 +95,18 @@ Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `us
 - ✅ 最小版（2026-12-08）：JWKS Guard、`GET /health`、`GET /notes`；`notes` 表已在 Supabase 建好（migration `0000_create_notes`）。
 - ✅ 部署到 Cloud Run（2026-12-31）：正式 `/health` 200、`/notes` 未登入 401 已驗證。
 - ⏭️ 之後：筆記 CRUD（加 `domain/`、repository、交易）。
+- WebSocket ＋ Redis：**模板先不做**，有專案需要（聊天、棋牌這類回合制對戰、協作）再加。
+
+## 要加 WebSocket 時（2026-12-31 查過官方文件，尚未實作）
+
+- 全域 `AuthGuard` 也會套用到 gateway，但目前只讀 HTTP header，直接加 gateway 會壞；`@CurrentUser()` 也要一起支援 WebSocket。
+- 驗證用一次性票：先用 Bearer 打 API 換票（約 30 秒過期），連線時帶票；瀏覽器的 WebSocket 不能帶 `Authorization`。在 Socket.IO 的 `server.use()` 驗證，不要靠 `handleConnection()` 擋（Nest 不會等它完成）。
+- 要開 CORS／Origin 白名單，上面「不開 CORS」的規則到時要改。
+- 套件：`@nestjs/websockets`、`@nestjs/platform-socket.io`；多個執行個體才需要 `@socket.io/redis-adapter`。client 設 `transports: ['websocket']`。
+- Redis adapter 只轉發訊息，不同步狀態；對戰狀態要存資料庫或 Redis。動作類即時對戰不要放 Nest，改用 Cloudflare Durable Objects。
+- Redis 選 Upstash 東京（免費版每月 50 萬個指令）；BullMQ 閒置也會一直讀 Redis，先不要裝。
+- 費用：有連線開著 Cloud Run 就持續計費，一台整月約 US$50（基準價粗估，台灣價格未確認），會碰到 `cloud-run-cap` NT$150 上限而整個 API 停掉。做法：只在需要的頁面連線、背景或閒置就斷線、執行個體上限設 1；上線前先和使用者確認支出上限。
+- Cloud Run 單次連線最長 60 分鐘（預設 5 分鐘，要調），client 一定要能自動重連並重新換票。
 
 ## 文件維護
 
