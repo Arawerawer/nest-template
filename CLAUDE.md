@@ -35,12 +35,13 @@ AGENTS.md 和官方 skills 是通用寫法，這個專案不一樣的地方：
 - repository 介面用 abstract class 當 token（`{ provide: NoteRepository, useClass: DrizzleNoteRepository }`），不寫 `@Inject()`。
 - domain 錯誤繼承 `shared/domain/domain-error.ts` 並設 `kind`，`DomainErrorFilter` 會轉成 404／403／400。
 - 新增領域照 `modules/notes/` 的結構做；跨領域且和商業規則無關的才放 `shared/`。
-- 先不做：`@nestjs/cqrs`、domain events、saga。交易等做寫入時再加 `@nestjs-cls/transactional`。
-- 目前只有 `GET /notes`，所以 `notes/` 還沒有 `domain/`；做寫入時才加。
+- 先不做：`@nestjs/cqrs`、domain events、saga。目前每次寫入只有一句 SQL，不需要交易；一次要寫多張表時再加 `@nestjs-cls/transactional`。
+- 必填、長度這類規則只寫在 entity；`presentation/*.schemas.ts` 的 request schema 只檢查型別。
+- 別人的資料和不存在的資料一律回 404，不回 403，避免讓人猜出別人有哪些資料。
 
 ## 權限（重要）
 
-Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `user_id` 條件，寫入要在 entity 檢查擁有者，並補測試（參考 `list-notes.query.spec.ts`）。
+Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `user_id` 條件，寫入要在 entity 檢查擁有者，並補測試（參考 `list-notes.query.spec.ts`、`drizzle-note.repository.spec.ts`）。
 
 ## Auth
 
@@ -94,7 +95,7 @@ Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `us
 
 - ✅ 最小版（2026-12-08）：JWKS Guard、`GET /health`、`GET /notes`；`notes` 表已在 Supabase 建好（migration `0000_create_notes`）。
 - ✅ 部署到 Cloud Run（2026-12-31）：正式 `/health` 200、`/notes` 未登入 401 已驗證。
-- ⏭️ 之後：筆記 CRUD（加 `domain/`、repository、交易）。
+- ⏳ 筆記 CRUD（2026-12-31 寫完並推上 `main`）：`POST /notes`、`PATCH /notes/:id`、`DELETE /notes/:id`；單元和 e2e 測試通過，登入後實際寫入資料庫的結果待確認。
 - WebSocket ＋ Redis：**模板先不做**，有專案需要（聊天、棋牌這類回合制對戰、協作）再加。
 
 ## 要加 WebSocket 時（2026-12-31 查過官方文件，尚未實作）

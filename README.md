@@ -31,9 +31,10 @@ nest-template/
 │   └── modules/                   # 一個領域一個資料夾
 │       └── notes/
 │           ├── notes.module.ts
-│           ├── application/       # list-notes.query.ts（含單元測試）
-│           ├── infrastructure/    # notes.table.ts（資料表定義）
-│           └── presentation/      # controller、zod 回傳格式
+│           ├── domain/            # Note entity（規則）、repository 介面、錯誤
+│           ├── application/       # 一個動作一個檔：列表、新增、修改、刪除
+│           ├── infrastructure/    # notes.table.ts（資料表定義）、repository 實作
+│           └── presentation/      # controller、zod request／回傳格式
 ├── test/                          # e2e 測試
 ├── drizzle/                       # migration SQL（drizzle-kit 產生，要進 git）
 ├── drizzle.config.ts              # drizzle-kit 設定（走 5432）
@@ -45,8 +46,6 @@ nest-template/
 ├── AGENTS.md                      # Nest 產生的 AI 說明
 └── CLAUDE.md                      # 專案規則（和 AGENTS.md 衝突時以它為準）
 ```
-
-做新增、修改、刪除時，`notes/` 會再加 `domain/`（entity、repository 介面）。
 
 ---
 
@@ -84,3 +83,6 @@ npm run db:migrate    # 套用 migration 到資料庫
 |---|---|---|---|
 | GET | `/health` | 不用 | 程式是否活著 |
 | GET | `/notes` | 要 | 自己的筆記，新的在前 |
+| POST | `/notes` | 要 | 新增（`title` 必填、`content`），回 201 |
+| PATCH | `/notes/:id` | 要 | 修改，只改有傳的欄位 |
+| DELETE | `/notes/:id` | 要 | 刪除，回 204 |

@@ -14,3 +14,19 @@ export const noteResponseSchema = z.object({
 export const noteListResponseSchema = z.array(noteResponseSchema);
 
 export type NoteResponse = z.infer<typeof noteResponseSchema>;
+
+// request 只檢查型別；必填、長度等規則在 domain/note.ts
+export const noteIdSchema = z.uuid();
+
+export const createNoteBodySchema = z.object({
+  title: z.string(),
+  content: z.string().default(''),
+});
+
+export const updateNoteBodySchema = z.object({
+  title: z.string().optional(),
+  content: z.string().optional(),
+});
+
+export type CreateNoteBody = z.infer<typeof createNoteBodySchema>;
+export type UpdateNoteBody = z.infer<typeof updateNoteBodySchema>;
