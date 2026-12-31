@@ -95,7 +95,7 @@ Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `us
 
 - ✅ 最小版（2026-12-08）：JWKS Guard、`GET /health`、`GET /notes`；`notes` 表已在 Supabase 建好（migration `0000_create_notes`）。
 - ✅ 部署到 Cloud Run（2026-12-31）：正式 `/health` 200、`/notes` 未登入 401 已驗證。
-- ⏳ 筆記 CRUD（2026-12-31 寫完並推上 `main`）：`POST /notes`、`PATCH /notes/:id`、`DELETE /notes/:id`；單元和 e2e 測試通過，登入後實際寫入資料庫的結果待確認。
+- ✅ 筆記 CRUD（2026-12-31）：`POST /notes`、`PATCH /notes/:id`、`DELETE /notes/:id`；測試通過、已部署，使用者在正式站實測正常。
 - WebSocket ＋ Redis：**模板先不做**，有專案需要（聊天、棋牌這類回合制對戰、協作）再加。
 
 ## 要加 WebSocket 時（2026-12-31 查過官方文件，尚未實作）
