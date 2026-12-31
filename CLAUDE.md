@@ -82,7 +82,7 @@ Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `us
 - 區域 `asia-east1`（台灣）；在 GCP 網頁後台接 GitHub 自動部署（Cloud Build trigger，分支 `^main$`），不用先裝 `gcloud`。**推上 `main` 就會自動部署。**
 - 執行身分是服務帳戶 `nest-runtime`（只有 `database-url` 密鑰的「密鑰存取者」）；`DATABASE_URL` 從 Secret Manager 密鑰 `database-url` 版本 1 讀，改密碼時新增版本並把 Cloud Run 指到新版本。`SUPABASE_URL` 是一般環境變數。
 - 允許公開存取（身分驗證由 `AuthGuard` 負責）；執行個體 0～2、以要求計費。
-- 費用：帳單幣別是台幣；帳單帳戶有一個整個帳戶共用的 NT$50 預算通知（只寄信不停服務）；沒設支出上限。
+- 費用：帳單幣別是台幣；帳單帳戶有一個整個帳戶共用的 NT$50 預算通知（只寄信不停服務）；另設 Cloud Run 支出上限 `cloud-run-cap` NT$150（只管這個專案的 Cloud Run，超過就暫停服務、月初自動恢復，不是即時生效）。API 突然全部不通時先檢查是不是被停了。
 - 先試 buildpacks，不寫 Dockerfile；buildpack 照 `engines.node` 選 Node 版本、`engines.npm` 選 npm 版本（不讀 `.node-version`、`packageManager`）。Cloud Run 2026-11-23 起 Node 26 GA。
   - buildpack 預設跑 `npm start`（`nest start` 需要 devDependencies）且只裝正式依賴，所以用 `Procfile`（`web: node dist/main.js`）指定啟動指令，用 `gcp-build` script 讓它先裝 devDependencies 再 `nest build`。兩個都不要刪。
 - 要設的環境變數：`SUPABASE_URL`、`DATABASE_URL`（6543）；`MIGRATION_DATABASE_URL` 不用設，`PORT` 由 Cloud Run 給。
