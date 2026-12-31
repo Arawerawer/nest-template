@@ -74,9 +74,13 @@ Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `us
 - `npm run format`：Prettier（單引號、每行 100 字），寫完 code 跑一次。
 - `npm run start:dev`、`npm run build`：由使用者自己跑，不要代跑。
 
-## 部署（Cloud Run，已決定、尚未做）
+## 部署（Cloud Run，已上線）
 
-- 區域 `asia-east1`（台灣）；在 GCP 網頁後台接 GitHub 自動部署（Cloud Build trigger），不用先裝 `gcloud`。
+- 網址 `https://nest-template-921427723551.asia-east1.run.app`；GCP 專案 ID `nest-template-518108`，服務名 `nest-template`。
+- 區域 `asia-east1`（台灣）；在 GCP 網頁後台接 GitHub 自動部署（Cloud Build trigger，分支 `^main$`），不用先裝 `gcloud`。**推上 `main` 就會自動部署。**
+- 執行身分是服務帳戶 `nest-runtime`（只有 `database-url` 密鑰的「密鑰存取者」）；`DATABASE_URL` 從 Secret Manager 密鑰 `database-url` 版本 1 讀，改密碼時新增版本並把 Cloud Run 指到新版本。`SUPABASE_URL` 是一般環境變數。
+- 允許公開存取（身分驗證由 `AuthGuard` 負責）；執行個體 0～2、以要求計費。
+- 費用：帳單幣別是台幣；帳單帳戶有一個整個帳戶共用的 NT$50 預算通知（只寄信不停服務）；沒設支出上限。
 - 先試 buildpacks，不寫 Dockerfile；buildpack 照 `engines.node` 選 Node 版本、`engines.npm` 選 npm 版本（不讀 `.node-version`、`packageManager`）。Cloud Run 2026-11-23 起 Node 26 GA。
   - buildpack 預設跑 `npm start`（`nest start` 需要 devDependencies）且只裝正式依賴，所以用 `Procfile`（`web: node dist/main.js`）指定啟動指令，用 `gcp-build` script 讓它先裝 devDependencies 再 `nest build`。兩個都不要刪。
 - 要設的環境變數：`SUPABASE_URL`、`DATABASE_URL`（6543）；`MIGRATION_DATABASE_URL` 不用設，`PORT` 由 Cloud Run 給。
@@ -87,8 +91,8 @@ Nest 用 `postgres` 角色連線，**會繞過 RLS**。每個查詢都要加 `us
 ## 進度
 
 - ✅ 最小版（2026-12-08）：JWKS Guard、`GET /health`、`GET /notes`；`notes` 表已在 Supabase 建好（migration `0000_create_notes`）。
-- ⏭️ 部署到 Cloud Run。
-- 之後：筆記 CRUD（加 `domain/`、repository、交易）。
+- ✅ 部署到 Cloud Run（2026-12-31）：正式 `/health` 200、`/notes` 未登入 401 已驗證。
+- ⏭️ 之後：筆記 CRUD（加 `domain/`、repository、交易）。
 
 ## 文件維護
 

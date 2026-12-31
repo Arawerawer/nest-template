@@ -1,6 +1,6 @@
 # nest-template
 
-前後端分離專案的 NestJS 後端模板：輕量 DDD、Supabase Postgres + Auth（只驗 JWT），預計部署到 Cloud Run。
+前後端分離專案的 NestJS 後端模板：輕量 DDD、Supabase Postgres + Auth（只驗 JWT），部署在 Cloud Run（推上 `main` 自動部署）。
 
 ---
 
